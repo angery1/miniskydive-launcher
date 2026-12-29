@@ -1,9 +1,10 @@
 #include <windows.h>
+#include "version.h"
 1 RT_MANIFEST "launcher.manifest"
 101 ICON "MiniSkydive.ico"
 1 VERSIONINFO
- FILEVERSION 1,0,0,0
- PRODUCTVERSION 1,0,0,0
+ FILEVERSION MS_FILEVERSION
+ PRODUCTVERSION MS_FILEVERSION
  FILEFLAGSMASK 0x3fL
  FILEOS VOS_NT_WINDOWS32
  FILETYPE VFT_APP
@@ -13,11 +14,11 @@ BEGIN
         BLOCK "080404b0"
         BEGIN
             VALUE "FileDescription", "MiniSkydive 启动器\0"
-            VALUE "FileVersion", "1.0.0\0"
+            VALUE "FileVersion", MS_VERSION "\0"
             VALUE "InternalName", "MiniSkydive\0"
             VALUE "OriginalFilename", "MiniSkydive.exe\0"
             VALUE "ProductName", "MiniSkydive 启动器\0"
-            VALUE "ProductVersion", "1.0.0\0"
+            VALUE "ProductVersion", MS_VERSION "\0"
         END
     END
     BLOCK "VarFileInfo"

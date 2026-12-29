@@ -63,3 +63,8 @@ def get(provider, base=None):
 def ready(provider,base=None):
     try: return bool(get(provider,base))
     except Exception: return False
+
+if __name__ == "__main__":
+    # Older installations may still have a shortcut targeting this script.
+    import subprocess
+    subprocess.Popen([ROOT / "MiniSkydive.exe", "--settings"], cwd=ROOT)

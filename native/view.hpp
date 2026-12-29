@@ -10,9 +10,10 @@ using Gdiplus::REAL;
 // Window client units are logical pixels at 96 dpi.
 constexpr int WIDTH=548, HEIGHT=522;
 enum Command {
-    API=100, DS=101,GPT, CODEX=110,ANTIGRAVITY,AGY,DESKTOP,
+    API=100, DS=101,GPT,UPDATES, CODEX=110,ANTIGRAVITY,AGY,DESKTOP,
     APPLY=120, START, APIDS=130,APIGPT, MODEL=140,URL,SECRET,
-    RESTORE=150,CANCEL,SAVE
+    RESTORE=150,CANCEL,SAVE,UP_BACK=160,UP_DAILY,UP_CHANNEL,UP_RELEASE,
+    UP_CORE,UP_CLI,UP_ANTI,UP_STORE,UP_UNDO,UP_CHECK,UP_ALL
 };
 struct Palette {
     COLORREF bg,card,ink,muted,line,blue,tint,good,goodbg,warning,hot,primary,down;
@@ -23,6 +24,8 @@ static HINSTANCE appInstance;
 static Profile prefs;
 static int provider=0,way=0,editProvider=0,hovered=0;
 static bool editing=false,dark=false,hasKey[2]={},present[4]={};
+static bool center=false;
+#include "update_state.hpp"
 static bool atOfficial=true,hasEditKey=false;
 static bool warn=false;
 static wstring status;
@@ -152,6 +155,7 @@ static void drawChoice(HDC dc,int id,int w,int h,bool hot,bool pressed){
         text(dc,14,0,w-52,h,id==APIDS?L"DeepSeek":L"GPT  ·  OpenAI",BOLD,active?c.blue:c.ink);
     }
 }
+#include "update_view.hpp"
 static void button(DRAWITEMSTRUCT* d){
     const int id=d->CtlID;
     RECT r=d->rcItem;int width=r.right-r.left,height=r.bottom-r.top;
@@ -161,9 +165,11 @@ static void button(DRAWITEMSTRUCT* d){
     HDC dc=CreateCompatibleDC(d->hDC);
     HBITMAP bmp=CreateCompatibleBitmap(d->hDC,width,height);
     auto old=SelectObject(dc,bmp);
-    bool footer=id==APPLY||id==START||id==CANCEL||id==SAVE;
+    bool footer=id==APPLY||id==START||id==CANCEL||id==SAVE||id>=UP_UNDO;
     solid(dc,0,0,w+2,h+2,footer?c.card:c.bg);
-    if((id>=DS&&id<=GPT)||(id>=CODEX&&id<=DESKTOP)||(id>=APIDS&&id<=APIGPT)){
+    if(id>=UP_BACK || id==UPDATES){
+        updates::paintButton(dc,id,w,h,hot||down);
+    }else if((id>=DS&&id<=GPT)||(id>=CODEX&&id<=DESKTOP)||(id>=APIDS&&id<=APIGPT)){
         drawChoice(dc,id,w,h,hot,down);
     }else if(id==START||id==SAVE){
         const auto fill=down||hot?c.down:c.primary;
@@ -192,9 +198,14 @@ static void render(HDC dc){
     solid(dc,0,0,WIDTH,HEIGHT,c.bg);
     solid(dc,0,444,WIDTH,78,c.card);solid(dc,0,444,WIDTH,1,c.line);
     DrawIconEx(dc,px(25),px(20),mark,px(40),px(40),0,nullptr,DI_NORMAL);
-    if(!editing){
+    if(center){
+        updates::renderCenter(dc);
+    }else if(!editing){
         text(dc,77,13,290,31,L"MiniSkydive",HERO,c.ink);
-        text(dc,78,42,314,22,L"打开目标后，启动器自动退出",CAPTION,c.muted);
+        wstring subtitle=L"v"+updates::current+L"  ·  打开目标后自动退出";
+        if(updates::newer())subtitle=L"可更新至 v"+updates::release+L"  ·  点击更新中心";
+        if(updates::interrupted)subtitle=L"上次更新中断，请打开更新中心";
+        text(dc,78,42,218,22,subtitle,CAPTION,updates::interrupted?c.warning:updates::newer()?c.blue:c.muted);
         text(dc,25,82,200,22,L"执行模型",LABEL,c.ink);
         const bool ok=hasKey[provider];
         wstring badge=ok?(isOfficial(provider,prefs.url[provider])?L"官方 API  ·  密钥已保存":L"自定义接口  ·  密钥已保存"):L"请先设置 API 密钥";

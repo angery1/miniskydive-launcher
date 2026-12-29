@@ -1,6 +1,7 @@
 """Build the Win32 launcher and stdio bridge with MinGW-w64. Run on Windows x64."""
 import json
 import os
+import re
 import shutil
 import struct
 import subprocess
@@ -22,6 +23,13 @@ def build():
         if not shutil.which(tool):
             raise SystemExit(f"Missing {tool}. Put the MinGW-w64 bin directory on PATH.")
     BUILD.mkdir(exist_ok=True)
+    version = (ROOT / "version.txt").read_text(encoding="ascii").strip()
+    if not re.fullmatch(r"\d{1,4}\.\d{1,4}\.\d{1,4}", version):
+        raise ValueError("Invalid version.txt")
+    (BUILD / "version.h").write_text(
+        f'#define MS_VERSION "{version}"\n#define MS_FILEVERSION {version.replace(".", ",")},0\n',
+        encoding="ascii",
+    )
     schema = json.loads((ROOT / "bin/tool.json").read_text(encoding="utf-8"))
     text = json.dumps({"tools": [schema]}, ensure_ascii=True, separators=(",", ":"))
     if ')MS_JSON"' in text:
@@ -53,7 +61,7 @@ def build():
         gcc = '"' + gcc + '"'
     run("windres", "--preprocessor=" + gcc + " -E -xc -DRC_INVOKED", "--codepage=65001",
         "-Ibuild", "-Inative", "native/launcher.rc", "-O", "coff", "-o", "build/res.o")
-    run(*cc, "native/launcher.cpp", "build/res.o", "-lcomctl32", "-lgdi32", "-lgdiplus",
+    run(*cc, "native/launcher.cpp", "build/res.o", "build/json.o", "-lversion", "-lcomctl32", "-lgdi32", "-lgdiplus",
         "-lcrypt32", "-lshell32", "-lole32", "-luuid", "-ldwmapi", "-o", "build/MiniSkydive.exe")
     for name in ("MiniSkydive.exe", "MiniBridge.exe"):
         print(f"Built {name} ({(BUILD / name).stat().st_size:,} bytes)")

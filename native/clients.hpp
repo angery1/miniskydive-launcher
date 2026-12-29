@@ -6,11 +6,41 @@ static wstring envPath(const wchar_t *name){
 }
 static const wchar_t* family=L"OpenAI.Codex_2p2nqsd0c76g0";
 static const wchar_t* appID=L"OpenAI.Codex_2p2nqsd0c76g0!App";
+// Search only absolute installation paths. Avoid working-directory DLL/EXE lookups
+// and the similarly named legacy IDE, which does not share the Desktop MCP entry.
+static wstring findClientExe(int m){
+    const auto local=envPath(L"LOCALAPPDATA"),home=envPath(L"USERPROFILE");
+    vector<wstring> paths;
+    auto add=[&](const wstring& base,const wchar_t *suffix){
+        if(base.size()>2 && base[1]==L':' && base[2]==L'\\')paths.push_back(base+suffix);
+    };
+    if(m==2){
+        add(local,L"\\agy\\bin\\agy.exe");
+        add(home,L"\\.gemini\\bin\\agy.exe");
+        add(home,L"\\.local\\bin\\agy.exe");
+        add(envPath(L"ProgramFiles"),L"\\agy\\bin\\agy.exe");
+    }else{
+        add(local,L"\\Programs\\antigravity\\Antigravity.exe");
+        add(envPath(L"ProgramFiles"),L"\\Antigravity\\Antigravity.exe");
+        for(HKEY base:{HKEY_CURRENT_USER,HKEY_LOCAL_MACHINE}){
+            wchar_t path[2048]{};DWORD sz=sizeof(path);
+            if(RegGetValueW(base,L"SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths\\Antigravity.exe",
+                nullptr,RRF_RT_REG_SZ,nullptr,path,&sz)==ERROR_SUCCESS){
+                wstring s(path);
+                if(s.size()>2 && s.front()==L'"' && s.back()==L'"')s=s.substr(1,s.size()-2);
+                size_t cut=s.rfind(L'\\');
+                if(cut!=wstring::npos && !_wcsicmp(s.substr(cut+1).c_str(),L"Antigravity.exe") &&
+                   exists(s.substr(0,cut)+L"\\resources\\app-update.yml"))add(s.substr(0,cut),L"\\Antigravity.exe");
+            }
+        }
+    }
+    for(auto &path:paths)if(exists(path))return path;
+    return L"";
+}
 static wstring executable(int m){
     switch(m){
         case 0:return envPath(L"LOCALAPPDATA")+L"\\Microsoft\\WindowsApps\\chatgpt-desktop.exe";
-        case 1:return envPath(L"LOCALAPPDATA")+L"\\Programs\\antigravity\\Antigravity.exe";
-        case 2:return envPath(L"USERPROFILE")+L"\\.gemini\\bin\\agy.exe";
+        case 1:case 2:return findClientExe(m);
         default:return root+L"\\app\\.venv\\Scripts\\pythonw.exe";
     }
 }
@@ -79,8 +109,9 @@ static bool launchTarget(int m,int provider){
             if(IsIconic(s.result))ShowWindowAsync(s.result,SW_RESTORE);
             if(SetForegroundWindow(s.result)||GetForegroundWindow()==s.result)return true;
         }
-        if(m==0)return activateCodex();
+        if(m==0&&activateCodex())return true;
     }
+    if(file.empty() || !exists(file))return false;
     wstring cwd=root+L"\\workspace",cmd=L"\""+file+L"\"";
     DWORD flags=0;
     if(m==2)flags=CREATE_NEW_CONSOLE;

@@ -244,7 +244,10 @@ def main():
     if not config.exists():
         write_atomic(config, (ROOT / "defaults/profiles.example.toml").read_bytes())
     binaries()
-    runtime(args.source_zip)
+    # After a managed update app/ remains the original checkout. Do not attempt
+    # to rewrite that tree when adding voice files or registering another client.
+    if not (ROOT / "core/revision.txt").is_file():
+        runtime(args.source_zip)
     engine(args.skip_pip)
     if args.voice:
         voice_files()

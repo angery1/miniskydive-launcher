@@ -3,8 +3,8 @@ import sys, os, contextlib, tempfile, ctypes, socket, time, threading, secrets, 
 from pathlib import Path
 sys.dont_write_bytecode=True
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-from mini_core import ROOT, DEFAULT, MODELS, PROVIDERS, config, make_llm, ready, InUse, mouse_lock, note, diagnosis
-sys.path.insert(0,str(ROOT/'app'/'windows'))
+from mini_core import ROOT, CORE, DEFAULT, MODELS, PROVIDERS, config, make_llm, ready, InUse, mouse_lock, note, diagnosis
+sys.path.insert(0,str(CORE/'windows'))
 os.chdir(ROOT/'runtime')
 
 def message(text):

@@ -3,7 +3,9 @@ import os, sys, time, tomllib, json, contextlib, re
 from pathlib import Path
 from mini_keys import ROOT, get, ready as saved, official, valid_base
 
-sys.path.insert(0,str(ROOT/'app'/'src'))
+# A managed core is separate from the original checkout and its virtual environment.
+CORE = ROOT/'core' if (ROOT/'core'/'revision.txt').is_file() else ROOT/'app'
+sys.path.insert(0,str(CORE/'src'))
 # Do not inherit configuration or provider credentials from the invoking CLI.
 for n in list(os.environ):
     if n.upper().startswith(('SKYDIVE_','OPENAI_','DEEPSEEK_','ANTHROPIC_','GEMINI_')) or n.upper() in {'GOOGLE_API_KEY','CODEX_API_KEY','AZURE_OPENAI_API_KEY'}:

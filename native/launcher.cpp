@@ -59,21 +59,23 @@ static void resetFields(bool factory){
     message(factory?L"已填入官方配置，点击「保存并返回」生效。":L"");
     for(int j=APIDS;j<=APIGPT;j++)InvalidateRect(item(j),NULL,FALSE);
 }
-static void showPage(bool settings){
-    changing=true;editing=settings;status.clear();warn=false;hovered=0;
+static void showPage(bool settings,bool updatesPage=false){
+    changing=true;editing=settings;center=updatesPage;status.clear();warn=false;hovered=0;
     if(settings){
         editProvider=provider;resetFields(false);
     }else{
         wipe();dirty=false;updateMain();
     }
-    for(int j=API;j<=SAVE;j++){
+    for(int j=API;j<=UP_ALL;j++){
         HWND child=item(j);
-        if(child)ShowWindow(child,((j>=APIDS)==settings)?SW_SHOWNA:SW_HIDE);
+        bool visible=center?j>=UP_BACK:editing?(j>=APIDS&&j<=SAVE):j<APIDS;
+        if(child)ShowWindow(child,visible?SW_SHOWNA:SW_HIDE);
     }
     changing=false;
     InvalidateRect(frame,nullptr,FALSE);
-    if(IsWindowVisible(frame))SetFocus(item(settings?MODEL:START));
+    if(IsWindowVisible(frame))SetFocus(item(center?UP_BACK:settings?MODEL:START));
 }
+#include "updates.hpp"
 static void applyAPI(){
     const int i=editProvider;auto model=getText(MODEL);auto url=getBase();
     if(!validModel(model)){message(L"请检查模型名称，使用英文字母、数字或常用分隔符。",true);SetFocus(item(MODEL));return;}
@@ -103,6 +105,7 @@ static void applyAPI(){
     message(wstring(names[i])+L" 的 API 配置已保存。点击「仅应用选择」或打开客户端即可切换。");
 }
 static void applySelection(bool start){
+    if(updates::interrupted){updates::openCenter();return;}
     if(!hasKey[provider]){showPage(true);message(L"先填入该接口的 API 密钥并保存。",true);SetFocus(item(SECRET));return;}
     if(!unlocked()){message(L"桌面正在使用中。请先结束任务，或从悬浮窗的「最近任务」退出程序。",true);return;}
     if(start&&!available(way)){message(L"没有找到所选客户端，请检查安装路径。",true);return;}
@@ -117,7 +120,9 @@ static void applySelection(bool start){
     DestroyWindow(frame);
 }
 static void command(int id){
+    if(center){updates::commandCenter(id);return;}
     if(!editing){
+        if(id==UPDATES){updates::openCenter();return;}
         if(id==API){showPage(true);return;}
         if(id==APPLY||id==START){applySelection(id==START);return;}
         if(id==DS||id==GPT)provider=id-DS;
@@ -137,6 +142,7 @@ static void command(int id){
 }
 struct Part{int id,x,y,w,h;const wchar_t* title;};
 static Part parts[]={
+    {UPDATES,297,21,108,38,L"更新中心"},
     {API,414,21,109,38,L"API 设置"},
     {DS,24,112,245,72,L"DeepSeek"},{GPT,279,112,245,72,L"GPT · OpenAI"},
     {CODEX,24,232,245,66,L"Codex"},{ANTIGRAVITY,279,232,245,66,L"Antigravity"},
@@ -145,7 +151,14 @@ static Part parts[]={
     {APIDS,24,79,245,45,L"DeepSeek API"},{APIGPT,279,79,245,45,L"OpenAI API"},
     {MODEL,38,176,471,23,L""},{URL,38,253,471,23,L""},{SECRET,38,330,471,23,L""},
     {RESTORE,23,395,129,32,L"恢复官方配置"},
-    {CANCEL,24,461,179,44,L"取消"},{SAVE,215,461,309,44,L"保存并返回"}
+    {CANCEL,24,461,179,44,L"取消"},{SAVE,215,461,309,44,L"保存并返回"},
+    {UP_BACK,426,21,97,38,L"返回"},
+    {UP_RELEASE,405,83,104,33,L"稳定版"},{UP_CORE,405,133,104,33,L"随稳定版"},
+    {UP_CLI,405,183,104,33,L"官方更新"},{UP_ANTI,405,233,104,33,L"打开应用"},
+    {UP_STORE,405,283,104,33,L"打开商店"},
+    {UP_DAILY,24,337,245,38,L"每天首次打开时检查"},{UP_CHANNEL,279,337,245,38,L"稳定模式"},
+    {UP_UNDO,24,461,136,44,L"回退版本"},{UP_CHECK,170,461,145,44,L"检查更新"},
+    {UP_ALL,325,461,199,44,L"更新全部"}
 };
 static LRESULT CALLBACK childProc(HWND h,UINT msg,WPARAM wp,LPARAM lp,UINT_PTR,DWORD_PTR){
     int id=GetDlgCtrlID(h);
@@ -193,7 +206,21 @@ static RECT geometry(UINT dpi,RECT work){
 static LRESULT CALLBACK windowProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp){
     switch(msg){
     case WM_CREATE:
-        frame=hwnd;theme();createFonts();layout(true);showPage(editing);return 0;
+        frame=hwnd;theme();createFonts();layout(true);showPage(editing);
+        updates::load();
+        if(updates::daily&&updates::checked!=updates::today())SetTimer(hwnd,updates::dailyTimer,850,nullptr);
+        return 0;
+    case WM_TIMER:
+        if(wp==updates::dailyTimer){
+            KillTimer(hwnd,wp);
+            if(updates::daily&&!updates::busy())updates::checkNow();
+        }else if(wp==updates::jobTimer)updates::tick();
+        return 0;
+    case updates::commitMessage:
+        if(!center||!updates::updating()||updates::committing)return 0;
+        updates::committing=true;updates::started=GetTickCount64();
+        updates::tell(L"正在验证新版本。如验证失败，将自动还原程序文件。");
+        return 1;
     case WM_DPICHANGED:{
         RECT wanted=*(RECT*)lp;MONITORINFO mi{};mi.cbSize=sizeof(mi);
         GetMonitorInfoW(MonitorFromRect(&wanted,MONITOR_DEFAULTTONEAREST),&mi);
@@ -227,8 +254,14 @@ static LRESULT CALLBACK windowProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp){
         }
         if(code==BN_CLICKED)command(id);
         return 0;}
-    case WM_CLOSE:DestroyWindow(hwnd);return 0;
-    case WM_DESTROY:changing=true;wipe();PostQuitMessage(0);return 0;
+    case WM_CLOSE:
+        if(updates::committing){
+            updates::closeSoon=true;
+            updates::tell(L"正在完成文件写入和验证，结束后自动关闭。");
+            return 0;
+        }
+        DestroyWindow(hwnd);return 0;
+    case WM_DESTROY:changing=true;updates::stopWorker();wipe();PostQuitMessage(0);return 0;
     }
     return DefWindowProcW(hwnd,msg,wp,lp);
 }
@@ -262,18 +295,24 @@ int WINAPI wWinMain(HINSTANCE inst,HINSTANCE,LPWSTR args,int show){
     RECT r=geometry(dpi,area);
     HWND h=CreateWindowExW(0,className,L"MiniSkydive 启动器",flags,r.left,r.top,r.right-r.left,r.bottom-r.top,nullptr,nullptr,inst,nullptr);
     if(!h)return 4;
+    if(args&&wcsstr(args,L"--updates"))updates::openCenter();
     ShowWindow(h,show);UpdateWindow(h);
-    if(IsWindowVisible(h))SetFocus(item(editing?MODEL:START));
+    if(IsWindowVisible(h))SetFocus(item(center?UP_BACK:editing?MODEL:START));
     MSG msg{};
     while(GetMessageW(&msg,nullptr,0,0)>0){
         if(msg.message==WM_KEYDOWN){
-            if(msg.wParam==VK_ESCAPE){if(editing)showPage(false);else DestroyWindow(h);continue;}
+            if(msg.wParam==VK_ESCAPE){
+                if(editing)showPage(false);
+                else if(center&&!updates::updating()&&updates::task!=updates::Task::Cli)command(UP_BACK);
+                else SendMessageW(h,WM_CLOSE,0,0);
+                continue;
+            }
             if(msg.wParam==VK_RETURN){
                 int id=GetDlgCtrlID(msg.hwnd);
-                if(id<API||id>SAVE||(id>=MODEL&&id<=SECRET))id=editing?SAVE:START;
+                if(id<API||id>UP_ALL||(id>=MODEL&&id<=SECRET))id=center?UP_BACK:editing?SAVE:START;
                 command(id);continue;
             }
-            if(msg.wParam==VK_OEM_COMMA&&(GetKeyState(VK_CONTROL)&0x8000)&&!editing){showPage(true);continue;}
+            if(msg.wParam==VK_OEM_COMMA&&(GetKeyState(VK_CONTROL)&0x8000)&&!editing&&!center){showPage(true);continue;}
             if(msg.wParam==VK_TAB){
                 HWND next=GetNextDlgTabItem(h,GetFocus(),(GetKeyState(VK_SHIFT)&0x8000)!=0);
                 if(next)SetFocus(next);
@@ -289,5 +328,10 @@ int WINAPI wWinMain(HINSTANCE inst,HINSTANCE,LPWSTR args,int show){
     if(wc.hIconSm)DestroyIcon(wc.hIconSm);
     Gdiplus::GdiplusShutdown(token);
     if(mutex)CloseHandle(mutex);
+    if(updates::reopen){
+        const auto app=root+L"\\MiniSkydive.exe";
+        if((INT_PTR)ShellExecuteW(nullptr,L"open",app.c_str(),L"--updates",root.c_str(),SW_SHOWNORMAL)<=32)
+            MessageBoxW(nullptr,L"更新已完成。请重新打开 MiniSkydive.exe。",L"MiniSkydive",MB_OK);
+    }
     return 0;
 }

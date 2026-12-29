@@ -10,6 +10,16 @@ A native Windows launcher for [MiniSkydive](https://github.com/MiG-NJU/MiniSkydi
 
 <p align="center"><img src="docs/images/launcher.png" alt="首次启动界面，选择 DeepSeek 和 Codex，尚未配置密钥" width="570"></p>
 
+## v1.1.0 更新中心
+
+**从 v1.0.0 升级**　把 [Windows 发行包](https://github.com/angery1/miniskydive-launcher/releases/latest) 解压到新目录，运行新包里的 `Upgrade.cmd`，选择旧版所在目录。程序会备份即将替换的文件，保留原来的 API 配置和密钥。首次安装请看下方「三步开始」。
+
+打开右上角「更新中心」，可以检查正式版、切换 MiniSkydive 稳定或尝鲜通道、更新 agy、打开两个桌面客户端的官方更新入口，也可以回退上一次程序更新。每天首次打开时只检查版本，安装需要确认。没有常驻更新服务。
+
+<p align="center"><img src="docs/images/updates.png" alt="更新中心显示组件版本、更新入口、通道和回退选项" width="570"></p>
+
+[升级、回退和中断恢复指南](docs/updates.md) · [English update guide](docs/updates.md#english)
+
 ## 三步开始
 
 1. 准备 Windows x64 和 [Python](https://www.python.org/downloads/windows/) 3.11 以上版本，推荐 64 位 Python 3.12，保留安装器中的 Tcl/Tk 组件。只需提前安装你要用的客户端，独立悬浮窗可以单独使用。

@@ -10,6 +10,16 @@ The launcher UI is in Simplified Chinese. This guide maps the controls to Englis
 
 <p align="center"><img src="docs/images/launcher.png" alt="First run with DeepSeek and Codex selected, before adding a key" width="570"></p>
 
+## Update Center in v1.1.0
+
+**Upgrading from v1.0.0?** Extract the [Windows release ZIP](https://github.com/angery1/miniskydive-launcher/releases/latest) to a separate folder. Run the new `Upgrade.cmd` and select your existing installation. It backs up the program files it changes and keeps your keys, profiles and MCP paths. For a fresh install, use the quick start below.
+
+Open **更新中心** to install stable releases, try an upstream MiniSkydive commit, run the official CLI updater, open the desktop clients’ update pages or roll back the last application update. The optional daily check runs on first launch. Installation requires confirmation. No resident update service is installed.
+
+<p align="center"><img src="docs/images/updates.png" alt="Versions, official client controls, release channels and rollback" width="570"></p>
+
+[Upgrade, rollback and recovery guide](docs/updates.md#english)
+
 ## Quick start
 
 1. Use 64-bit Windows and [Python for Windows](https://www.python.org/downloads/windows/) 3.11 or newer with Tcl/Tk. Python 3.12 x64 is recommended. Install your preferred client separately. The floating bar works on its own.

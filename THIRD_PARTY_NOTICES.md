@@ -10,7 +10,7 @@ This independently maintained Windows frontend and MCP adapter uses the [MIT Lic
 |---|---|---|
 | [MiG-NJU/MiniSkydive](https://github.com/MiG-NJU/MiniSkydive/tree/f64c0325d63e551028caa061f39ce9ee43fbe7ef) | 固定提交 `f64c0325d63e551028caa061f39ce9ee43fbe7ef`。桌面代理、Windows 悬浮窗、应用图标。The Windows ZIP contains selected unmodified Python source files, icon and license under `app/`. The Git checkout fetches those files at setup. [File manifest](upstream.lock.json) | [Apache-2.0](licenses/MiniSkydive-Apache-2.0.txt) |
 | [MiniSkydive logo](https://github.com/MiG-NJU/MiniSkydive/blob/f64c0325d63e551028caa061f39ce9ee43fbe7ef/assets/logo.png) | `assets/logo.png` 来自上述提交。The native executable wraps the original PNG in a Windows icon container. It is visible in launcher screenshots. | [Upstream license](licenses/MiniSkydive-Apache-2.0.txt) |
-| [DaveGamble/cJSON](https://github.com/DaveGamble/cJSON/tree/v1.7.19) | `vendor/cJSON.c` and `vendor/cJSON.h`, v1.7.19, compiled into `MiniBridge.exe` for JSON-RPC parsing. Copyright (c) 2009-2017 Dave Gamble and cJSON contributors. | [MIT](vendor/LICENSE) |
+| [DaveGamble/cJSON](https://github.com/DaveGamble/cJSON/tree/v1.7.19) | `vendor/cJSON.c` and `vendor/cJSON.h`, v1.7.19, compiled into `MiniBridge.exe` for JSON-RPC and `MiniSkydive.exe` for update metadata. Copyright (c) 2009-2017 Dave Gamble and cJSON contributors. | [MIT](vendor/LICENSE) |
 
 本项目在外层增加 Win32 启动器、账号级密钥存储、客户端注册、按需进程管理、模型路由和限定窗口验证。未修改随包提供的上游源文件。请同时保留以上第三方声明和许可。
 

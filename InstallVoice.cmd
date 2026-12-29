@@ -9,7 +9,7 @@ if not exist "app\.venv\Scripts\python.exe" (
 )
 echo This downloads the optional SenseVoice model from Hugging Face.
 echo Review the model terms in THIRD_PARTY_NOTICES.md before continuing.
-choice /C YN /M "Download and verify the model"
+"%SystemRoot%\System32\choice.exe" /C YN /M "Download and verify the model"
 if errorlevel 2 (
     popd
     exit /b 0

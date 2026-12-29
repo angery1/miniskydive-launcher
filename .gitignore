@@ -1,5 +1,7 @@
 # Never commit local state, client configuration, data or builds.
 /app/
+/core/
+/release-files.sha256
 /build/
 /dist/
 /config/
@@ -35,6 +37,7 @@ __pycache__/
 *.zip
 *.tar*
 *.exe
+*.exe.retired.*
 *.dll
 *.o
 *.obj
