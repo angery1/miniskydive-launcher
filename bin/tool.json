@@ -1,0 +1,33 @@
+{
+  "name": "computer_delegate",
+  "description": "Delegate a short Windows desktop task to MiniSkydive. It sends screenshots to the API selected in the local launcher and can control the real mouse and keyboard. Use only for user-requested, authorized UI work. No goal = local status, no screenshot. Use test_window=true for an isolated real button test. Never include API keys in a goal. Esc stops a task. Check the state before retrying a timeout.",
+  "inputSchema": {
+    "type": "object",
+    "properties": {
+      "goal": {
+        "type": "string",
+        "description": "One specific bounded desktop task. Omit for status or a test."
+      },
+      "provider": {
+        "type": "string",
+        "enum": [
+          "deepseek",
+          "openai"
+        ],
+        "description": "Omit to follow the current MiniSkydive launcher choice. Set deepseek or openai only if the user explicitly asks to override it."
+      },
+      "test_window": {
+        "type": "boolean",
+        "default": false,
+        "description": "Use only the built-in verification window. Can make a small paid API call. Ignores goal."
+      },
+      "timeout_s": {
+        "type": "number",
+        "minimum": 5,
+        "maximum": 240,
+        "description": "Optional timeout in seconds. Omit to follow the launcher settings."
+      }
+    },
+    "additionalProperties": false
+  }
+}

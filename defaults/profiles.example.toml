@@ -1,0 +1,15 @@
+# No credentials belong here. The launcher stores secrets separately via Windows DPAPI.
+launcher_control = "codex"
+default_provider = "deepseek"
+max_steps = 18
+max_edge = 1440
+quality = 72
+task_timeout = 150
+
+[deepseek]
+model = "deepseek-flash"
+base_url = "https://api.deepseek.com"
+
+[openai]
+model = "gpt-6.1-terra"
+base_url = "https://api.openai.com/v1"

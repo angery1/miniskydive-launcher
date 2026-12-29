@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="448" viewBox="0 0 1200 448" role="img" aria-labelledby="t d">
+<title id="t">How a desktop task reaches the chosen model</title>
+<desc id="d">Codex, Antigravity Desktop and agy call MiniBridge via MCP. The standalone bar uses the runtime directly. The worker talks to one selected model and controls Windows.</desc>
+<defs><marker id="arr" markerWidth="9" markerHeight="9" refX="7" refY="4" orient="auto-start-reverse" viewBox="0 0 8 8"><path d="M0 1L7 4 0 7Z" fill="#517291"/></marker></defs>
+<rect width="1200" height="448" rx="22" fill="#f4f8fe"/>
+<g font-family="Segoe UI,Arial,sans-serif">
+<g font-size="16" letter-spacing="2" font-weight="600" fill="#607994">
+<text x="38" y="46">INPUT</text><text x="353" y="46">MCP  /  STDIO</text><text x="635" y="46">ON THIS PC</text><text x="952" y="46">SELECT ONE API</text></g>
+<g fill="white" stroke="#ccd9eb" stroke-width="2">
+<rect x="36" y="68" width="232" height="60" rx="12"/><rect x="36" y="146" width="232" height="60" rx="12"/><rect x="36" y="224" width="232" height="60" rx="12"/>
+<rect x="36" y="338" width="232" height="70" rx="12"/><rect x="352" y="121" width="206" height="110" rx="16"/>
+<rect x="635" y="338" width="222" height="70" rx="12"/>
+</g>
+<rect x="635" y="111" width="222" height="130" rx="17" fill="#185ccc"/>
+<g fill="#def6ef" stroke="#8bd8c5" stroke-width="2">
+<rect x="952" y="86" width="212" height="74" rx="13"/><rect x="952" y="192" width="212" height="74" rx="13"/></g>
+<g stroke="#517291" fill="none" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+<path d="M268 98H307V254H268"/><path d="M268 176H349" marker-end="url(#arr)"/>
+<path d="M558 176H631" marker-end="url(#arr)"/>
+<path d="M268 373H452Q470 373 470 355V307Q470 289 488 289H668Q686 289 686 271V244" marker-end="url(#arr)"/>
+<path d="M795 244V335" marker-end="url(#arr)" marker-start="url(#arr)"/>
+<path d="M861 176H906V123H948" marker-start="url(#arr)" marker-end="url(#arr)"/>
+<path d="M906 176V229H948" marker-end="url(#arr)"/>
+</g>
+<circle cx="307" cy="176" r="4.4" fill="#517291"/><circle cx="906" cy="176" r="4.4" fill="#517291"/>
+<g text-anchor="middle" fill="#102d49" font-size="22" font-weight="600">
+<text x="152" y="105">Codex</text><text x="152" y="183">Antigravity</text><text x="152" y="261">agy CLI</text>
+<text x="152" y="381">Floating bar</text><text x="455" y="169">MiniBridge</text>
+<text x="746" y="168" fill="white" font-size="25">MiniSkydive</text>
+<text x="746" y="381">Windows UI</text>
+<text x="1058" y="131" fill="#075f50">DeepSeek</text><text x="1058" y="237" fill="#075f50">OpenAI GPT</text>
+</g>
+<g font-size="18" text-anchor="middle" fill="#536985"><text x="455" y="198">Native connector</text><text x="746" y="199" fill="#e3efff">Python runtime</text><text x="576" y="320">Direct session</text><text x="890" y="303">Read / act</text><text x="1058" y="312">Screenshots</text><text x="1058" y="335">and instructions</text></g>
+</g></svg>
