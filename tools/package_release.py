@@ -25,10 +25,12 @@ bin/mini_test_window.py bin/tool.json bin/update_center.py
 build.py defaults/profiles.example.toml defaults/voice.sha256 docs/build.md docs/guide.md
 docs/updates.md docs/images/antigravity.png docs/images/api-settings.png docs/images/cli.png
 docs/images/cover.svg docs/images/floating-mode.png docs/images/launcher.png
+docs/images/api-models.png docs/images/deepseek-models.png
 docs/images/routing.svg docs/images/success.png docs/images/verify.png docs/images/updates.png
 licenses/MiniSkydive-Apache-2.0.txt native/bridge.cpp native/clients.hpp native/config.hpp
 native/launcher.cpp native/launcher.manifest native/launcher.rc native/view.hpp
 native/update_state.hpp native/update_view.hpp native/updates.hpp
+native/model_view.hpp native/models.hpp tests/test_models.py
 requirements.txt setup_launcher.py tests/test_bridge.py tests/test_setup.py tests/test_updates.py
 tools/package_release.py upstream.lock.json vendor/LICENSE vendor/cJSON.c vendor/cJSON.h version.txt
 """.split())

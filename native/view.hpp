@@ -13,7 +13,8 @@ enum Command {
     API=100, DS=101,GPT,UPDATES, CODEX=110,ANTIGRAVITY,AGY,DESKTOP,
     APPLY=120, START, APIDS=130,APIGPT, MODEL=140,URL,SECRET,
     RESTORE=150,CANCEL,SAVE,UP_BACK=160,UP_DAILY,UP_CHANNEL,UP_RELEASE,
-    UP_CORE,UP_CLI,UP_ANTI,UP_STORE,UP_UNDO,UP_CHECK,UP_ALL
+    UP_CORE,UP_CLI,UP_ANTI,UP_STORE,UP_UNDO,UP_CHECK,UP_ALL,
+    PICK_MODEL=180,MODEL_FILTER,MODEL_REFRESH,MODEL_SEARCH,MODEL_LIST
 };
 struct Palette {
     COLORREF bg,card,ink,muted,line,blue,tint,good,goodbg,warning,hot,primary,down;
@@ -125,12 +126,14 @@ static void pict(HDC dc,int id,float x,float y,COLORREF c,float scale=1.f){
         g.FillEllipse(&b,7,7,10,10);
     }
 }
+#include "model_view.hpp"
 static bool selected(int id){
     if(id==DS||id==GPT)return id==DS+provider;
     if(id==APIDS||id==APIGPT)return id==APIDS+editProvider;
     return id>=CODEX&&id<=DESKTOP&&id==CODEX+way;
 }
 static wstring primaryLabel(){
+    if(editing&&models::expanded)return L"选用此模型";
     if(editing)return L"保存并返回";
     return wstring(L"打开 ")+modeNames[way];
 }
@@ -165,9 +168,11 @@ static void button(DRAWITEMSTRUCT* d){
     HDC dc=CreateCompatibleDC(d->hDC);
     HBITMAP bmp=CreateCompatibleBitmap(d->hDC,width,height);
     auto old=SelectObject(dc,bmp);
-    bool footer=id==APPLY||id==START||id==CANCEL||id==SAVE||id>=UP_UNDO;
+    bool footer=id==APPLY||id==START||id==CANCEL||id==SAVE||(id>=UP_UNDO&&id<=UP_ALL);
     solid(dc,0,0,w+2,h+2,footer?c.card:c.bg);
-    if(id>=UP_BACK || id==UPDATES){
+    if(id>=PICK_MODEL){
+        models::paintButton(dc,id,w,h,hot||down);
+    }else if(id>=UP_BACK || id==UPDATES){
         updates::paintButton(dc,id,w,h,hot||down);
     }else if((id>=DS&&id<=GPT)||(id>=CODEX&&id<=DESKTOP)||(id>=APIDS&&id<=APIGPT)){
         drawChoice(dc,id,w,h,hot,down);
@@ -185,7 +190,7 @@ static void button(DRAWITEMSTRUCT* d){
         if(id==API){
             pict(dc,API,13,(h-18)*.5f,c.ink,.75f);
             text(dc,38,0,w-41,h,L"API 设置",NOTE,c.ink);
-        }else text(dc,0,0,w,h,id==CANCEL?L"取消":L"仅应用选择",BOLD,c.ink,DT_CENTER);
+        }else text(dc,0,0,w,h,id==CANCEL?(models::expanded?L"收起列表":L"取消"):L"仅应用选择",BOLD,c.ink,DT_CENTER);
     }
     if((d->itemState&ODS_FOCUS)&&!(d->itemState&ODS_NOFOCUSRECT)){
         RECT focus{px(5),px(5),width-px(5),height-px(5)};DrawFocusRect(dc,&focus);
@@ -224,18 +229,18 @@ static void render(HDC dc){
     }else{
         text(dc,77,15,310,29,L"API 设置",TITLE,c.ink);
         text(dc,77,41,425,22,L"密钥通过 Windows 当前账户加密保存在本机",CAPTION,c.muted);
-        text(dc,25,139,244,23,L"模型名称",BOLD,c.ink);
-        text(dc,265,140,256,22,L"需支持看图和 Chat Completions",CAPTION,c.muted,DT_RIGHT);
+        models::header(dc);
+        if(models::expanded){models::panel(dc);return;}
         text(dc,25,216,246,23,L"接口地址  /  Base URL",BOLD,c.ink);
         text(dc,264,217,257,22,atOfficial?L"官方接口":L"自定义地址需单独设置密钥",CAPTION,atOfficial?c.good:c.warning,DT_RIGHT);
         text(dc,25,293,190,23,L"API 密钥",BOLD,c.ink);
         text(dc,200,293,321,23,hasEditKey?L"已加密保存，留空保留原密钥":L"当前地址还没有密钥",NOTE,hasEditKey?c.good:c.warning,DT_RIGHT);
-        for(int j=0;j<3;j++){
+        for(int j=atOfficial?1:0;j<3;j++){
             bool focus=GetFocus()==item(MODEL+j);
             rounded(dc,26.f,167.f+77*j,496.f,39.f,8,c.card,focus?c.blue:c.line,focus?1.5f:1.0f);
         }
-        text(dc,26,369,497,23,status.empty()?L"任务截图会发送到所选接口。密钥仅在本机输入。":status,NOTE,
-             status.empty()?c.muted:(warn?c.warning:c.good));
+        text(dc,26,369,497,23,status.empty()?(atOfficial?models::hint():L"密钥仅用于此自定义接口，模型列表不会自动查询。"):status,NOTE,
+             status.empty()?(atOfficial&&!models::error.empty()?c.warning:c.muted):(warn?c.warning:c.good));
         text(dc,156,397,364,30,L"恢复官方地址和推荐模型，保留已存的官方密钥",CAPTION,c.muted,DT_RIGHT);
     }
 }

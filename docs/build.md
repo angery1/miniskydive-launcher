@@ -9,7 +9,7 @@
 Download the Windows x64 ZIP and `SHA256SUMS.txt`. Compare the hash before extracting. The executables are unsigned.
 
 ```powershell
-Get-FileHash .\MiniSkydive-Launcher-v1.1.0-windows-x64.zip -Algorithm SHA256
+Get-FileHash .\MiniSkydive-Launcher-v1.2.0-windows-x64.zip -Algorithm SHA256
 ```
 
 在可写目录完整解压并运行 `Install.cmd`。发行包已有两个原生程序和清单中的上游文件。首次运行需要联网安装 Python 依赖。安装程序将 Python 环境放在 `app/.venv`，保留已有 `config/profiles.toml`，不要求输入密钥。

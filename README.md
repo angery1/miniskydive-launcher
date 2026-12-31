@@ -10,7 +10,15 @@ A native Windows launcher for [MiniSkydive](https://github.com/MiG-NJU/MiniSkydi
 
 <p align="center"><img src="docs/images/launcher.png" alt="首次启动界面，选择 DeepSeek 和 Codex，尚未配置密钥" width="570"></p>
 
-## v1.1.0 更新中心
+## v1.2.0 直接选择官方模型
+
+已有官方密钥时，打开「API 设置」或切换服务会自动获取模型。点模型右侧的箭头，搜索名称或直接点选，最后点「保存并返回」。仅查看列表不会修改当前模型。
+
+<p align="center"><img src="docs/images/api-models.png" alt="选择模型时可搜索名称，或在候选与全部模型之间切换" width="570"></p>
+
+图中使用演示数据。实际数量和名称由所选密钥的权限决定。**v1.1 用户**可以从「更新中心 → 检查更新 → 安装新版」升级。
+
+## 更新中心
 
 **从 v1.0.0 升级**　把 [Windows 发行包](https://github.com/angery1/miniskydive-launcher/releases/latest) 解压到新目录，运行新包里的 `Upgrade.cmd`，选择旧版所在目录。程序会备份即将替换的文件，保留原来的 API 配置和密钥。首次安装请看下方「三步开始」。
 
@@ -24,7 +32,7 @@ A native Windows launcher for [MiniSkydive](https://github.com/MiG-NJU/MiniSkydi
 
 1. 准备 Windows x64 和 [Python](https://www.python.org/downloads/windows/) 3.11 以上版本，推荐 64 位 Python 3.12，保留安装器中的 Tcl/Tk 组件。只需提前安装你要用的客户端，独立悬浮窗可以单独使用。
 2. 在 [Releases](https://github.com/angery1/miniskydive-launcher/releases/latest) 下载带 `windows-x64.zip` 的发行包，完整解压到可写的固定目录。双击 `Install.cmd`。首次安装需要联网下载 Python 依赖。选择 `1` 注册全部客户端，`2` 只注册 Codex，`3` 注册 Antigravity 桌面版和 CLI，`0` 仅安装悬浮窗。
-3. 点右上角「API 设置」，选服务，填写自己的密钥，点击「保存并返回」。选择一个操控入口并点右下角蓝色按钮。首次注册 MCP 后，建议在客户端新开会话。
+3. 点右上角「API 设置」，选服务，首次输入密钥后点「刷新」。从下拉列表选模型，再点「保存并返回」。选择操控入口并点右下角蓝色按钮。首次注册 MCP 后，建议在客户端新开会话。
 
 **日常只需打开 `MiniSkydive.exe`。** 如果客户端已经在运行，改选模型后点击「仅应用选择」。三个 MCP 入口共用此选项，下一次省略 `provider` 的任务就会生效。上层 Codex 或 Gemini 的模型不会因此改变。
 
@@ -63,7 +71,14 @@ A native Windows launcher for [MiniSkydive](https://github.com/MiG-NJU/MiniSkydi
 | DeepSeek | `deepseek-flash` | `https://api.deepseek.com` |
 | OpenAI GPT | `gpt-6.1-terra` | `https://api.openai.com/v1` |
 
-预设可以修改。实际模型可用性取决于账号与服务商，选择支持图片输入和 Chat Completions 的模型。地址末尾无需填写 `/chat/completions`。使用自定义 HTTPS 地址时，需要单独的密钥并确认接收截图的目标。
+### 看懂模型列表
+
+- [DeepSeek 官方列表](https://api-docs.deepseek.com/api/list-models/)提供输入和输出类型。明确无法接收图片、无法输出文本或已停用的模型会标出原因，不能用于桌面任务。
+- [OpenAI 官方列表](https://developers.openai.com/api/reference/resources/models/methods/list)返回当前密钥可见的模型。缺少能力信息时，「候选」按名称筛选，实际使用还需支持图片输入和 Chat Completions。点「全部模型」查看更多，输入片段即可搜索。方向键移动，Enter 选用，Esc 收起。
+- 新输入的密钥在点击「刷新」或展开模型框时用于查询。仅向对应的官方地址请求模型列表，不跟随重定向，不发送屏幕或聊天内容。列表仅保留在当前设置页内。网络或权限异常时，原选择会保留。
+- 自定义 HTTPS 地址仍需手动填写模型 ID，并使用单独的密钥。启动器不会向自定义地址请求模型列表。地址末尾无需填写 `/chat/completions`。
+
+<p align="center"><img src="docs/images/deepseek-models.png" alt="DeepSeek 示例列表标出支持看图与不支持看图的模型" width="520"></p>
 
 密钥由 [Windows DPAPI](https://learn.microsoft.com/en-us/windows/win32/api/dpapi/nf-dpapi-cryptprotectdata) 按当前登录用户加密。不要提交或分享安装目录。需要分享代码时，请从本仓库重新下载源码。
 

@@ -50,12 +50,13 @@ static void editState(){
 static void wipe(){
     putText(SECRET,L"");SendMessageW(item(SECRET),EM_EMPTYUNDOBUFFER,0,0);
 }
+#include "models.hpp"
 static void resetFields(bool factory){
     changing=true;
     putText(MODEL,wide(factory?factoryModel[editProvider]:prefs.model[editProvider]));
     putText(URL,wide(factory?factoryURL[editProvider]:prefs.url[editProvider]));
     wipe();
-    changing=false;dirty=factory;editState();
+    changing=false;dirty=factory;editState();models::reset();
     message(factory?L"已填入官方配置，点击「保存并返回」生效。":L"");
     for(int j=APIDS;j<=APIGPT;j++)InvalidateRect(item(j),NULL,FALSE);
 }
@@ -69,16 +70,27 @@ static void showPage(bool settings,bool updatesPage=false){
     for(int j=API;j<=UP_ALL;j++){
         HWND child=item(j);
         bool visible=center?j>=UP_BACK:editing?(j>=APIDS&&j<=SAVE):j<APIDS;
+        if(j==MODEL&&atOfficial)visible=false;
         if(child)ShowWindow(child,visible?SW_SHOWNA:SW_HIDE);
     }
+    if(!settings)models::reset();
     changing=false;
     InvalidateRect(frame,nullptr,FALSE);
-    if(IsWindowVisible(frame))SetFocus(item(center?UP_BACK:settings?MODEL:START));
+    if(IsWindowVisible(frame))SetFocus(item(center?UP_BACK:settings?(atOfficial?PICK_MODEL:MODEL):START));
 }
 #include "updates.hpp"
 static void applyAPI(){
     const int i=editProvider;auto model=getText(MODEL);auto url=getBase();
-    if(!validModel(model)){message(L"请检查模型名称，使用英文字母、数字或常用分隔符。",true);SetFocus(item(MODEL));return;}
+    if(atOfficial&&models::rejected){
+        message(L"官方接口拒绝了新密钥，请更正后刷新。原密钥未变。",true);SetFocus(item(SECRET));return;
+    }
+    if(atOfficial&&models::loading&&GetWindowTextLengthW(item(SECRET))){
+        status.clear();invalidate();return;
+    }
+    if(!validModel(model)){message(L"请选择有效的模型，或恢复官方配置。",true);SetFocus(item(atOfficial?PICK_MODEL:MODEL));return;}
+    if(atOfficial&&models::selectedRow()&&models::selectedRow()->blocked()){
+        message(L"此模型不支持桌面看图，请选择其他模型。",true);return;
+    }
     if(!validURL(i,url)){message(L"请填写 HTTPS 基础地址，不含密钥、参数或 /chat/completions。",true);SetFocus(item(URL));return;}
     if(!unlocked()){message(L"请先结束进行中的任务或退出独立悬浮窗，再保存 API 设置。",true);return;}
     bool custom=!isOfficial(i,url);string key=getText(SECRET),enc;
@@ -135,9 +147,12 @@ static void command(int id){
             if(editProvider==id-APIDS)return;
             if(dirty&&MessageBoxW(frame,L"切换会放弃此页尚未保存的修改。继续吗？",L"切换服务",MB_YESNO|MB_ICONQUESTION|MB_DEFBUTTON2)!=IDYES)return;
             editProvider=id-APIDS;resetFields(false);
-        }else if(id==CANCEL)showPage(false);
+        }else if(id==PICK_MODEL)models::toggle();
+        else if(id==MODEL_REFRESH)models::fetch();
+        else if(id==MODEL_FILTER)models::filter();
+        else if(id==CANCEL){if(models::expanded)models::collapse();else showPage(false);}
         else if(id==RESTORE)resetFields(true);
-        else if(id==SAVE)applyAPI();
+        else if(id==SAVE){if(models::expanded)models::select();else applyAPI();}
     }
 }
 struct Part{int id,x,y,w,h;const wchar_t* title;};
@@ -149,6 +164,9 @@ static Part parts[]={
     {AGY,24,307,245,66,L"Anti CLI · agy"},{DESKTOP,279,307,245,66,L"独立悬浮窗"},
     {APPLY,24,461,179,44,L"仅应用选择"},{START,215,461,309,44,L"打开"},
     {APIDS,24,79,245,45,L"DeepSeek API"},{APIGPT,279,79,245,45,L"OpenAI API"},
+    {MODEL_FILTER,304,134,137,29,L"全部模型"},{MODEL_REFRESH,447,134,76,29,L"刷新"},
+    {PICK_MODEL,25,166,498,41,L"选择模型"},
+    {MODEL_SEARCH,40,217,466,22,L""},{MODEL_LIST,33,248,482,155,L""},
     {MODEL,38,176,471,23,L""},{URL,38,253,471,23,L""},{SECRET,38,330,471,23,L""},
     {RESTORE,23,395,129,32,L"恢复官方配置"},
     {CANCEL,24,461,179,44,L"取消"},{SAVE,215,461,309,44,L"保存并返回"},
@@ -174,19 +192,26 @@ static LRESULT CALLBACK childProc(HWND h,UINT msg,WPARAM wp,LPARAM lp,UINT_PTR,D
 }
 static void layout(bool create){
     for(auto &p:parts){
-        bool edit=p.id>=MODEL&&p.id<=SECRET;
+        bool edit=(p.id>=MODEL&&p.id<=SECRET)||p.id==MODEL_SEARCH;
+        bool list=p.id==MODEL_LIST;
         HWND child=item(p.id);
         if(create){
             DWORD style=WS_CHILD|WS_TABSTOP|(edit?ES_AUTOHSCROLL|ES_LEFT|(p.id==SECRET?ES_PASSWORD:0):BS_OWNERDRAW);
-            child=CreateWindowExW(0,edit?L"EDIT":L"BUTTON",p.title,style,0,0,0,0,frame,(HMENU)(INT_PTR)p.id,appInstance,nullptr);
-            if(edit){
+            if(list)style=WS_CHILD|WS_TABSTOP|WS_VSCROLL|LBS_NOTIFY|LBS_HASSTRINGS|LBS_OWNERDRAWFIXED|LBS_NOINTEGRALHEIGHT;
+            child=CreateWindowExW(0,edit?L"EDIT":list?L"LISTBOX":L"BUTTON",p.title,style,0,0,0,0,frame,(HMENU)(INT_PTR)p.id,appInstance,nullptr);
+            if(list)SetWindowSubclass(child,models::listProc,2,0);
+            else if(p.id==MODEL_SEARCH){
+                SendMessageW(child,EM_SETLIMITTEXT,120,0);
+                SendMessageW(child,EM_SETCUEBANNER,TRUE,(LPARAM)L"搜索模型名称…");
+            }else if(edit){
                 SendMessageW(child,EM_SETLIMITTEXT,p.id==MODEL?120:p.id==URL?231:515,0);
                 if(p.id==SECRET)SendMessageW(child,EM_SETPASSWORDCHAR,(WPARAM)0x25cf,0);
                 const wchar_t *hints[]={L"模型 ID",L"https://…",L"只在新增或更换时输入密钥"};
                 SendMessageW(child,EM_SETCUEBANNER,TRUE,(LPARAM)hints[p.id-MODEL]);
             }else SetWindowSubclass(child,childProc,1,0);
         }
-        SendMessageW(child,WM_SETFONT,(WPARAM)fonts[edit&&p.id!=SECRET?CODETEXT:REGULAR],FALSE);
+        SendMessageW(child,WM_SETFONT,(WPARAM)fonts[edit&&p.id!=SECRET&&p.id!=MODEL_SEARCH?CODETEXT:REGULAR],FALSE);
+        if(list)SendMessageW(child,LB_SETITEMHEIGHT,0,px(31));
         SetWindowPos(child,nullptr,px(p.x),px(p.y),px(p.w),px(p.h),SWP_NOZORDER|SWP_NOACTIVATE);
     }
 }
@@ -211,6 +236,7 @@ static LRESULT CALLBACK windowProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp){
         if(updates::daily&&updates::checked!=updates::today())SetTimer(hwnd,updates::dailyTimer,850,nullptr);
         return 0;
     case WM_TIMER:
+        if(wp==models::timer){models::tick();return 0;}
         if(wp==updates::dailyTimer){
             KillTimer(hwnd,wp);
             if(updates::daily&&!updates::busy())updates::checkNow();
@@ -235,19 +261,35 @@ static LRESULT CALLBACK windowProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp){
     case WM_ERASEBKGND:return 1;
     case WM_PAINT:{PAINTSTRUCT ps;HDC dc=BeginPaint(hwnd,&ps);repaint(dc);EndPaint(hwnd,&ps);return 0;}
     case WM_PRINTCLIENT:repaint((HDC)wp);return 0;
-    case WM_DRAWITEM:if(lp&&((DRAWITEMSTRUCT*)lp)->CtlType==ODT_BUTTON){button((DRAWITEMSTRUCT*)lp);return TRUE;}break;
+    case WM_MEASUREITEM:
+        if(lp&&wp==MODEL_LIST){((MEASUREITEMSTRUCT*)lp)->itemHeight=px(31);return TRUE;}
+        break;
+    case WM_DRAWITEM:
+        if(lp&&wp==MODEL_LIST){models::row((DRAWITEMSTRUCT*)lp);return TRUE;}
+        if(lp&&((DRAWITEMSTRUCT*)lp)->CtlType==ODT_BUTTON){button((DRAWITEMSTRUCT*)lp);return TRUE;}
+        break;
+    case WM_CTLCOLORLISTBOX:
     case WM_CTLCOLOREDIT:
         SetBkColor((HDC)wp,colors.card);SetTextColor((HDC)wp,colors.ink);return (LRESULT)cardBrush;
     case WM_COMMAND:{
         int id=LOWORD(wp),code=HIWORD(wp);
         if(changing)return 0;
+        if(id==MODEL_SEARCH){
+            if(code==EN_CHANGE&&models::expanded){models::feedback.clear();models::populate();}
+            return 0;
+        }
+        if(id==MODEL_LIST){
+            if(code==LBN_SELCHANGE){models::feedback.clear();invalidate();}
+            return 0;
+        }
         if(id==MODEL||id==URL||id==SECRET){
             if(code==EN_CHANGE){
                 dirty=true;status.clear();
                 if(id==URL){
                     changing=true;wipe();changing=false;
-                    editState();
-                }else invalidate();
+                    editState();models::reset();
+                }else if(id==SECRET&&atOfficial)models::credentialChanged();
+                else invalidate();
             }
             if(code==EN_SETFOCUS||code==EN_KILLFOCUS)invalidate();
             return 0;
@@ -261,7 +303,7 @@ static LRESULT CALLBACK windowProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp){
             return 0;
         }
         DestroyWindow(hwnd);return 0;
-    case WM_DESTROY:changing=true;updates::stopWorker();wipe();PostQuitMessage(0);return 0;
+    case WM_DESTROY:changing=true;models::stop();updates::stopWorker();wipe();PostQuitMessage(0);return 0;
     }
     return DefWindowProcW(hwnd,msg,wp,lp);
 }
@@ -297,10 +339,11 @@ int WINAPI wWinMain(HINSTANCE inst,HINSTANCE,LPWSTR args,int show){
     if(!h)return 4;
     if(args&&wcsstr(args,L"--updates"))updates::openCenter();
     ShowWindow(h,show);UpdateWindow(h);
-    if(IsWindowVisible(h))SetFocus(item(center?UP_BACK:editing?MODEL:START));
+    if(IsWindowVisible(h))SetFocus(item(center?UP_BACK:editing?(atOfficial?PICK_MODEL:MODEL):START));
     MSG msg{};
     while(GetMessageW(&msg,nullptr,0,0)>0){
         if(msg.message==WM_KEYDOWN){
+            if(models::keyDown(GetDlgCtrlID(msg.hwnd),msg.wParam))continue;
             if(msg.wParam==VK_ESCAPE){
                 if(editing)showPage(false);
                 else if(center&&!updates::updating()&&updates::task!=updates::Task::Cli)command(UP_BACK);
@@ -309,7 +352,7 @@ int WINAPI wWinMain(HINSTANCE inst,HINSTANCE,LPWSTR args,int show){
             }
             if(msg.wParam==VK_RETURN){
                 int id=GetDlgCtrlID(msg.hwnd);
-                if(id<API||id>UP_ALL||(id>=MODEL&&id<=SECRET))id=center?UP_BACK:editing?SAVE:START;
+                if(id<API||id>MODEL_REFRESH||(id>=MODEL&&id<=SECRET))id=center?UP_BACK:editing?SAVE:START;
                 command(id);continue;
             }
             if(msg.wParam==VK_OEM_COMMA&&(GetKeyState(VK_CONTROL)&0x8000)&&!editing&&!center){showPage(true);continue;}
@@ -319,6 +362,9 @@ int WINAPI wWinMain(HINSTANCE inst,HINSTANCE,LPWSTR args,int show){
                 SendMessageW(h,WM_CHANGEUISTATE,MAKEWPARAM(UIS_CLEAR,UISF_HIDEFOCUS),0);continue;
             }
             if(msg.wParam=='A'&&(GetKeyState(VK_CONTROL)&0x8000)&&editing){SendMessageW(msg.hwnd,EM_SETSEL,0,-1);continue;}
+        }
+        if(models::expanded&&msg.message==WM_MOUSEWHEEL&&msg.hwnd!=item(MODEL_LIST)){
+            SendMessageW(item(MODEL_LIST),msg.message,msg.wParam,msg.lParam);continue;
         }
         TranslateMessage(&msg);DispatchMessageW(&msg);
     }

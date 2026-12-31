@@ -10,7 +10,15 @@ The launcher UI is in Simplified Chinese. This guide maps the controls to Englis
 
 <p align="center"><img src="docs/images/launcher.png" alt="First run with DeepSeek and Codex selected, before adding a key" width="570"></p>
 
-## Update Center in v1.1.0
+## Pick a model in v1.2.0
+
+Open **API 设置** or switch providers to fetch models with the saved official key. Expand the model field and search or click a row. **保存并返回** saves your choice. Browsing the list leaves the current model unchanged.
+
+<p align="center"><img src="docs/images/api-models.png" alt="Search models and switch between candidates and the full catalog" width="570"></p>
+
+This screenshot uses sample data. Your account determines the names and count. **Upgrading from v1.1?** Open **更新中心 → 检查更新 → 安装新版** (Update Center → Check → Install).
+
+## Update Center
 
 **Upgrading from v1.0.0?** Extract the [Windows release ZIP](https://github.com/angery1/miniskydive-launcher/releases/latest) to a separate folder. Run the new `Upgrade.cmd` and select your existing installation. It backs up the program files it changes and keeps your keys, profiles and MCP paths. For a fresh install, use the quick start below.
 
@@ -24,7 +32,7 @@ Open **更新中心** to install stable releases, try an upstream MiniSkydive co
 
 1. Use 64-bit Windows and [Python for Windows](https://www.python.org/downloads/windows/) 3.11 or newer with Tcl/Tk. Python 3.12 x64 is recommended. Install your preferred client separately. The floating bar works on its own.
 2. Download the `windows-x64.zip` asset from [Releases](https://github.com/angery1/miniskydive-launcher/releases/latest), extract it to a writable folder you plan to keep and run `Install.cmd`. Setup downloads Python packages. Enter `1` for all clients, `2` for Codex, `3` for both Antigravity clients, or `0` for the floating bar alone.
-3. Open **API 设置** (API settings), select a provider and enter your key. Click **保存并返回** (Save and return). Select a control mode and click the blue **打开** (Open) button. Start a new conversation after registering MCP for the first time.
+3. Open **API 设置** (API settings), choose a provider, enter your key and click **刷新** (Refresh). Pick a model and click **保存并返回** (Save and return). Select a control mode and click the blue **打开** (Open) button. Start a new conversation after registering MCP for the first time.
 
 For everyday use, open `MiniSkydive.exe`. When a client is already running, choose a model and click **仅应用选择** (Apply only). This sets the shared default for subsequent MCP calls that omit `provider`. The model in Codex or Gemini itself stays unchanged.
 
@@ -63,7 +71,14 @@ Try either example with its test window already open.
 | DeepSeek | `deepseek-flash` | `https://api.deepseek.com` |
 | OpenAI GPT | `gpt-6.1-terra` | `https://api.openai.com/v1` |
 
-Choose an image-capable Chat Completions model available to your account. Omit the `/chat/completions` suffix. A custom HTTPS destination requires its own credential and explicit confirmation. Use **恢复官方配置** to restore the original URL and model.
+### Reading the list
+
+- The [DeepSeek catalog](https://api-docs.deepseek.com/api/list-models/) reports supported modalities. Models explicitly lacking image input or text output and retired models are labelled and unavailable for desktop work.
+- The [OpenAI list](https://developers.openai.com/api/reference/resources/models/methods/list) shows models visible to your key. Without capability metadata, **候选** (Candidate) is a name-based suggestion. Check image input and Chat Completions support before use. **全部模型** shows all entries. Search by substring, navigate with the arrow keys, press Enter to select or Esc to collapse.
+- A new key is used to query the catalog only when you click Refresh or expand the picker. Queries go directly to the selected official provider with redirects disabled. They send no screenshots or chat content. The catalog stays in memory while editing. A network or permission error keeps your current choice.
+- Custom HTTPS destinations use a separate credential and manual model ID. The picker never queries a custom endpoint. Omit the `/chat/completions` suffix. Use **恢复官方配置** to restore the original URL and model.
+
+<p align="center"><img src="docs/images/deepseek-models.png" alt="Sample DeepSeek list showing image input support" width="520"></p>
 
 Credentials are encrypted locally with [Windows DPAPI](https://learn.microsoft.com/en-us/windows/win32/api/dpapi/nf-dpapi-cryptprotectdata) under your current account. Keep the installation directory private. Share a fresh repository checkout when you need to share source.
 
